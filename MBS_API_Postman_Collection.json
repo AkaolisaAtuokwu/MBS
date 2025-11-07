@@ -1,0 +1,743 @@
+{
+  "info": {
+    "name": "MBS E-Invoicing Service Provider API",
+    "description": "Complete API documentation for MBS PEPPOL-compliant e-invoicing service provider platform. This collection covers business onboarding, invoice submission, validation, ERP integration, status tracking, and FIRS tax reporting.\n\n**Base URLs:**\n- Production: https://api.yourcompany.com/v1\n- Sandbox: https://sandbox-api.yourcompany.com/v1\n\n**Authentication:** OAuth 2.0 Bearer Token\n\n**Rate Limits:** 100 requests/minute (adjustable by tier)",
+    "version": "1.0.0",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://sandbox-api.yourcompany.com/v1",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "client_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "client_secret",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Get Access Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.environment.set('access_token', jsonData.access_token);",
+                  "    pm.environment.set('refresh_token', jsonData.refresh_token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": \"{{client_id}}\",\n  \"client_secret\": \"{{client_secret}}\",\n  \"grant_type\": \"client_credentials\",\n  \"scope\": \"invoice:submit invoice:read business:manage\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/token",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "token"]
+            },
+            "description": "Obtain an OAuth 2.0 access token using client credentials. Token is valid for 1 hour."
+          },
+          "response": [
+            {
+              "name": "Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"client_id\": \"your_client_id\",\n  \"client_secret\": \"your_client_secret\",\n  \"grant_type\": \"client_credentials\",\n  \"scope\": \"invoice:submit invoice:read business:manage\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [],
+              "body": "{\n  \"access_token\": \"eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...\",\n  \"token_type\": \"Bearer\",\n  \"expires_in\": 3600,\n  \"refresh_token\": \"refresh_token_here\",\n  \"scope\": \"invoice:submit invoice:read business:manage\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Refresh Access Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant_type\": \"refresh_token\",\n  \"refresh_token\": \"{{refresh_token}}\",\n  \"client_id\": \"{{client_id}}\",\n  \"client_secret\": \"{{client_secret}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/refresh",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "refresh"]
+            },
+            "description": "Refresh an expired access token using a refresh token."
+          },
+          "response": []
+        }
+      ],
+      "description": "Authentication endpoints for obtaining and refreshing OAuth 2.0 access tokens."
+    },
+    {
+      "name": "Business Management",
+      "item": [
+        {
+          "name": "Register New Business",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"business_name\": \"ABC Trading Limited\",\n  \"tin\": \"12345678-0001\",\n  \"cac_registration\": \"RC1234567\",\n  \"email\": \"accounts@abctrading.com\",\n  \"phone\": \"+2348012345678\",\n  \"address\": {\n    \"street\": \"123 Marina Street\",\n    \"city\": \"Lagos\",\n    \"state\": \"Lagos\",\n    \"postal_code\": \"100001\",\n    \"country\": \"NG\"\n  },\n  \"business_type\": \"limited_company\",\n  \"industry\": \"retail\",\n  \"contact_person\": {\n    \"name\": \"John Doe\",\n    \"email\": \"john.doe@abctrading.com\",\n    \"phone\": \"+2348012345678\",\n    \"designation\": \"Finance Manager\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/businesses",
+              "host": ["{{base_url}}"],
+              "path": ["businesses"]
+            },
+            "description": "Register a new business on the MBS platform. Business will be verified with FIRS and registered on the PEPPOL network."
+          },
+          "response": [
+            {
+              "name": "Success - Business Created",
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [],
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Business registered successfully\",\n  \"data\": {\n    \"business_id\": \"BIZ-20251105-001\",\n    \"icd_identifier\": \"0244:12345678-0001\",\n    \"status\": \"pending_verification\",\n    \"smp_registration_status\": \"in_progress\",\n    \"created_at\": \"2025-11-05T10:30:00Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Business Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/businesses/:business_id",
+              "host": ["{{base_url}}"],
+              "path": ["businesses", ":business_id"],
+              "variable": [
+                {
+                  "key": "business_id",
+                  "value": "BIZ-20251105-001"
+                }
+              ]
+            },
+            "description": "Retrieve details of a registered business including MBS registration status and credentials."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Business Information",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newemail@abctrading.com\",\n  \"phone\": \"+2348098765432\",\n  \"address\": {\n    \"street\": \"456 New Address\",\n    \"city\": \"Lagos\",\n    \"state\": \"Lagos\",\n    \"postal_code\": \"100001\",\n    \"country\": \"NG\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/businesses/:business_id",
+              "host": ["{{base_url}}"],
+              "path": ["businesses", ":business_id"],
+              "variable": [
+                {
+                  "key": "business_id",
+                  "value": "BIZ-20251105-001"
+                }
+              ]
+            },
+            "description": "Update business information. Changes to TIN or CAC require re-verification."
+          },
+          "response": []
+        },
+        {
+          "name": "List Registered Businesses",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/businesses?page=1&limit=20&status=active",
+              "host": ["{{base_url}}"],
+              "path": ["businesses"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "status",
+                  "value": "active"
+                }
+              ]
+            },
+            "description": "List all businesses registered under your service provider account with pagination and filtering."
+          },
+          "response": []
+        }
+      ],
+      "description": "Endpoints for managing business registrations and profiles on the MBS platform."
+    },
+    {
+      "name": "Invoice Management",
+      "item": [
+        {
+          "name": "Submit Invoice",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Business-ID",
+                "value": "BIZ-20251105-001",
+                "description": "Business ID of the invoice sender"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"invoice_number\": \"INV-2025-001\",\n  \"invoice_date\": \"2025-11-05\",\n  \"due_date\": \"2025-12-05\",\n  \"currency\": \"NGN\",\n  \"supplier\": {\n    \"tin\": \"12345678-0001\",\n    \"name\": \"ABC Trading Limited\",\n    \"icd_identifier\": \"0244:12345678-0001\",\n    \"address\": {\n      \"street\": \"123 Marina Street\",\n      \"city\": \"Lagos\",\n      \"state\": \"Lagos\",\n      \"postal_code\": \"100001\",\n      \"country\": \"NG\"\n    },\n    \"email\": \"accounts@abctrading.com\",\n    \"phone\": \"+2348012345678\"\n  },\n  \"buyer\": {\n    \"tin\": \"87654321-0001\",\n    \"name\": \"XYZ Corporation Limited\",\n    \"icd_identifier\": \"0244:87654321-0001\",\n    \"address\": {\n      \"street\": \"456 Victoria Island\",\n      \"city\": \"Lagos\",\n      \"state\": \"Lagos\",\n      \"postal_code\": \"100001\",\n      \"country\": \"NG\"\n    },\n    \"email\": \"procurement@xyzcorp.com\",\n    \"phone\": \"+2348087654321\"\n  },\n  \"line_items\": [\n    {\n      \"id\": \"1\",\n      \"description\": \"Office Supplies - Printer Paper A4\",\n      \"quantity\": 100,\n      \"unit_price\": 5000.00,\n      \"unit_of_measure\": \"ream\",\n      \"tax_category\": \"standard\",\n      \"vat_rate\": 7.5,\n      \"vat_amount\": 37500.00,\n      \"subtotal\": 500000.00,\n      \"total\": 537500.00\n    },\n    {\n      \"id\": \"2\",\n      \"description\": \"Office Supplies - Ballpoint Pens\",\n      \"quantity\": 500,\n      \"unit_price\": 100.00,\n      \"unit_of_measure\": \"piece\",\n      \"tax_category\": \"standard\",\n      \"vat_rate\": 7.5,\n      \"vat_amount\": 3750.00,\n      \"subtotal\": 50000.00,\n      \"total\": 53750.00\n    }\n  ],\n  \"tax_summary\": {\n    \"taxable_amount\": 550000.00,\n    \"vat_amount\": 41250.00,\n    \"wht_amount\": 27500.00,\n    \"total_tax\": 68750.00\n  },\n  \"payment_terms\": {\n    \"payment_means\": \"bank_transfer\",\n    \"payment_terms_note\": \"Net 30 days\",\n    \"bank_account\": {\n      \"account_name\": \"ABC Trading Limited\",\n      \"account_number\": \"1234567890\",\n      \"bank_name\": \"First Bank of Nigeria\",\n      \"bank_code\": \"011\"\n    }\n  },\n  \"totals\": {\n    \"subtotal\": 550000.00,\n    \"tax_exclusive_amount\": 550000.00,\n    \"tax_amount\": 41250.00,\n    \"tax_inclusive_amount\": 591250.00,\n    \"withholding_tax\": 27500.00,\n    \"payable_amount\": 563750.00\n  },\n  \"notes\": \"Thank you for your business\",\n  \"attachments\": [\n    {\n      \"filename\": \"purchase_order.pdf\",\n      \"mime_type\": \"application/pdf\",\n      \"content\": \"base64_encoded_content_here\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/invoices",
+              "host": ["{{base_url}}"],
+              "path": ["invoices"]
+            },
+            "description": "Submit an e-invoice to the MBS network. Invoice will be validated, signed, transmitted to buyer, and reported to FIRS in real-time."
+          },
+          "response": [
+            {
+              "name": "Success - Invoice Submitted",
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [],
+              "body": "{\n  \"status\": \"success\",\n  \"message\": \"Invoice submitted successfully\",\n  \"data\": {\n    \"invoice_id\": \"MBS-INV-20251105-0001\",\n    \"invoice_number\": \"INV-2025-001\",\n    \"status\": \"validated\",\n    \"validation_result\": {\n      \"valid\": true,\n      \"errors\": [],\n      \"warnings\": []\n    },\n    \"transmission_status\": \"pending\",\n    \"firs_reporting_status\": \"pending\",\n    \"digital_signature\": \"SHA256:abcdef123456...\",\n    \"submitted_at\": \"2025-11-05T10:35:00Z\",\n    \"estimated_delivery\": \"2025-11-05T10:35:30Z\"\n  }\n}"
+            },
+            {
+              "name": "Error - Validation Failed",
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [],
+              "body": "{\n  \"status\": \"error\",\n  \"message\": \"Invoice validation failed\",\n  \"errors\": [\n    {\n      \"field\": \"buyer.tin\",\n      \"code\": \"invalid_tin\",\n      \"message\": \"Buyer TIN format is invalid. Expected format: XXXXXXXX-XXXX\"\n    },\n    {\n      \"field\": \"line_items[0].vat_amount\",\n      \"code\": \"calculation_mismatch\",\n      \"message\": \"VAT amount does not match calculated value. Expected: 37500.00, Received: 35000.00\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Submit Batch Invoices",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"business_id\": \"BIZ-20251105-001\",\n  \"invoices\": [\n    {\n      \"invoice_number\": \"INV-2025-001\",\n      \"invoice_date\": \"2025-11-05\",\n      \"buyer_tin\": \"87654321-0001\",\n      \"total_amount\": 100000.00\n    },\n    {\n      \"invoice_number\": \"INV-2025-002\",\n      \"invoice_date\": \"2025-11-05\",\n      \"buyer_tin\": \"11223344-0001\",\n      \"total_amount\": 250000.00\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/invoices/batch",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "batch"]
+            },
+            "description": "Submit multiple invoices in a single request. Maximum 100 invoices per batch."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Invoice Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/invoices/:invoice_id",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", ":invoice_id"],
+              "variable": [
+                {
+                  "key": "invoice_id",
+                  "value": "MBS-INV-20251105-0001"
+                }
+              ]
+            },
+            "description": "Retrieve the current status and details of a submitted invoice including delivery confirmation and FIRS reporting status."
+          },
+          "response": [
+            {
+              "name": "Invoice Details",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [],
+              "body": "{\n  \"status\": \"success\",\n  \"data\": {\n    \"invoice_id\": \"MBS-INV-20251105-0001\",\n    \"invoice_number\": \"INV-2025-001\",\n    \"status\": \"delivered\",\n    \"timeline\": [\n      {\n        \"status\": \"submitted\",\n        \"timestamp\": \"2025-11-05T10:35:00Z\"\n      },\n      {\n        \"status\": \"validated\",\n        \"timestamp\": \"2025-11-05T10:35:02Z\"\n      },\n      {\n        \"status\": \"signed\",\n        \"timestamp\": \"2025-11-05T10:35:03Z\"\n      },\n      {\n        \"status\": \"transmitted\",\n        \"timestamp\": \"2025-11-05T10:35:05Z\"\n      },\n      {\n        \"status\": \"delivered\",\n        \"timestamp\": \"2025-11-05T10:35:15Z\"\n      }\n    ],\n    \"firs_reporting\": {\n      \"status\": \"reported\",\n      \"transaction_id\": \"FIRS-TXN-20251105-0001\",\n      \"reported_at\": \"2025-11-05T10:35:20Z\"\n    },\n    \"buyer_acknowledgment\": {\n      \"status\": \"accepted\",\n      \"acknowledged_at\": \"2025-11-05T11:00:00Z\"\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "List Invoices",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/invoices?business_id=BIZ-20251105-001&status=delivered&from_date=2025-11-01&to_date=2025-11-05&page=1&limit=50",
+              "host": ["{{base_url}}"],
+              "path": ["invoices"],
+              "query": [
+                {
+                  "key": "business_id",
+                  "value": "BIZ-20251105-001"
+                },
+                {
+                  "key": "status",
+                  "value": "delivered"
+                },
+                {
+                  "key": "from_date",
+                  "value": "2025-11-01"
+                },
+                {
+                  "key": "to_date",
+                  "value": "2025-11-05"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            },
+            "description": "List invoices with filtering by business, status, date range, and pagination."
+          },
+          "response": []
+        },
+        {
+          "name": "Cancel Invoice",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Duplicate invoice submitted in error\",\n  \"cancellation_code\": \"duplicate\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/invoices/:invoice_id/cancel",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", ":invoice_id", "cancel"],
+              "variable": [
+                {
+                  "key": "invoice_id",
+                  "value": "MBS-INV-20251105-0001"
+                }
+              ]
+            },
+            "description": "Cancel a submitted invoice. Cancellation will be reported to FIRS and notified to buyer."
+          },
+          "response": []
+        },
+        {
+          "name": "Submit Credit Note",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"credit_note_number\": \"CN-2025-001\",\n  \"credit_note_date\": \"2025-11-06\",\n  \"original_invoice_id\": \"MBS-INV-20251105-0001\",\n  \"original_invoice_number\": \"INV-2025-001\",\n  \"reason\": \"Partial return of goods\",\n  \"credit_amount\": 50000.00,\n  \"line_items\": [\n    {\n      \"description\": \"Return - Office Supplies - Printer Paper A4\",\n      \"quantity\": 10,\n      \"unit_price\": 5000.00,\n      \"amount\": 50000.00\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/invoices/credit-notes",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "credit-notes"]
+            },
+            "description": "Submit a credit note against a previously issued invoice."
+          },
+          "response": []
+        }
+      ],
+      "description": "Endpoints for submitting, managing, and tracking e-invoices through the MBS network."
+    },
+    {
+      "name": "Validation",
+      "item": [
+        {
+          "name": "Validate Invoice (Pre-submission)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"invoice_data\": {\n    \"invoice_number\": \"INV-2025-001\",\n    \"supplier_tin\": \"12345678-0001\",\n    \"buyer_tin\": \"87654321-0001\",\n    \"total_amount\": 100000.00\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/validation/invoice",
+              "host": ["{{base_url}}"],
+              "path": ["validation", "invoice"]
+            },
+            "description": "Validate invoice data without submitting. Useful for testing and pre-validation before actual submission."
+          },
+          "response": [
+            {
+              "name": "Validation Result",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [],
+              "body": "{\n  \"status\": \"success\",\n  \"validation_result\": {\n    \"valid\": true,\n    \"errors\": [],\n    \"warnings\": [\n      {\n        \"field\": \"payment_terms\",\n        \"message\": \"Payment terms not specified. Default terms will be applied.\"\n      }\n    ],\n    \"info\": {\n      \"peppol_compliance\": true,\n      \"firs_compliance\": true,\n      \"calculated_vat\": 7500.00\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Verify TIN",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/validation/tin/:tin",
+              "host": ["{{base_url}}"],
+              "path": ["validation", "tin", ":tin"],
+              "variable": [
+                {
+                  "key": "tin",
+                  "value": "12345678-0001"
+                }
+              ]
+            },
+            "description": "Verify if a TIN is valid and registered with FIRS."
+          },
+          "response": []
+        },
+        {
+          "name": "Check Buyer Registration",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/validation/buyer/:tin/mbs-status",
+              "host": ["{{base_url}}"],
+              "path": ["validation", "buyer", ":tin", "mbs-status"],
+              "variable": [
+                {
+                  "key": "tin",
+                  "value": "87654321-0001"
+                }
+              ]
+            },
+            "description": "Check if a buyer is registered on the MBS network and can receive e-invoices."
+          },
+          "response": []
+        }
+      ],
+      "description": "Endpoints for validating invoice data and verifying business information before submission."
+    },
+    {
+      "name": "FIRS Tax Reporting",
+      "item": [
+        {
+          "name": "Get FIRS Reporting Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/firs/reporting/:invoice_id",
+              "host": ["{{base_url}}"],
+              "path": ["firs", "reporting", ":invoice_id"],
+              "variable": [
+                {
+                  "key": "invoice_id",
+                  "value": "MBS-INV-20251105-0001"
+                }
+              ]
+            },
+            "description": "Get FIRS tax reporting status for a specific invoice."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Tax Report Summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/firs/summary?business_id=BIZ-20251105-001&from_date=2025-11-01&to_date=2025-11-30",
+              "host": ["{{base_url}}"],
+              "path": ["firs", "summary"],
+              "query": [
+                {
+                  "key": "business_id",
+                  "value": "BIZ-20251105-001"
+                },
+                {
+                  "key": "from_date",
+                  "value": "2025-11-01"
+                },
+                {
+                  "key": "to_date",
+                  "value": "2025-11-30"
+                }
+              ]
+            },
+            "description": "Get aggregated tax reporting summary for a business within a date range."
+          },
+          "response": []
+        }
+      ],
+      "description": "Endpoints for monitoring FIRS tax reporting status and compliance."
+    },
+    {
+      "name": "Notifications & Webhooks",
+      "item": [
+        {
+          "name": "Register Webhook",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://your-server.com/webhooks/mbs\",\n  \"events\": [\n    \"invoice.validated\",\n    \"invoice.delivered\",\n    \"invoice.accepted\",\n    \"invoice.rejected\",\n    \"firs.reported\",\n    \"firs.failed\"\n  ],\n  \"secret\": \"your_webhook_secret_for_verification\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/webhooks",
+              "host": ["{{base_url}}"],
+              "path": ["webhooks"]
+            },
+            "description": "Register a webhook endpoint to receive real-time notifications for invoice events."
+          },
+          "response": []
+        },
+        {
+          "name": "List Webhooks",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/webhooks",
+              "host": ["{{base_url}}"],
+              "path": ["webhooks"]
+            },
+            "description": "List all registered webhooks for your account."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Webhook",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/webhooks/:webhook_id",
+              "host": ["{{base_url}}"],
+              "path": ["webhooks", ":webhook_id"],
+              "variable": [
+                {
+                  "key": "webhook_id",
+                  "value": "webhook_123"
+                }
+              ]
+            },
+            "description": "Delete a registered webhook."
+          },
+          "response": []
+        }
+      ],
+      "description": "Endpoints for managing webhooks and real-time notifications."
+    },
+    {
+      "name": "Reports & Analytics",
+      "item": [
+        {
+          "name": "Get Invoice Analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/analytics?business_id=BIZ-20251105-001&period=monthly&year=2025&month=11",
+              "host": ["{{base_url}}"],
+              "path": ["reports", "analytics"],
+              "query": [
+                {
+                  "key": "business_id",
+                  "value": "BIZ-20251105-001"
+                },
+                {
+                  "key": "period",
+                  "value": "monthly"
+                },
+                {
+                  "key": "year",
+                  "value": "2025"
+                },
+                {
+                  "key": "month",
+                  "value": "11"
+                }
+              ]
+            },
+            "description": "Get analytics and statistics for invoices including volumes, values, success rates."
+          },
+          "response": []
+        },
+        {
+          "name": "Export Invoice Report",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"business_id\": \"BIZ-20251105-001\",\n  \"from_date\": \"2025-11-01\",\n  \"to_date\": \"2025-11-30\",\n  \"format\": \"csv\",\n  \"include_fields\": [\n    \"invoice_number\",\n    \"invoice_date\",\n    \"buyer_name\",\n    \"total_amount\",\n    \"status\",\n    \"firs_status\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/reports/export",
+              "host": ["{{base_url}}"],
+              "path": ["reports", "export"]
+            },
+            "description": "Request an export of invoice data in CSV or Excel format. Download link will be sent via email."
+          },
+          "response": []
+        }
+      ],
+      "description": "Endpoints for generating reports and analytics."
+    },
+    {
+      "name": "System Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": ["{{base_url}}"],
+              "path": ["health"]
+            },
+            "description": "Check if the API is operational. No authentication required."
+          },
+          "response": [
+            {
+              "name": "System Healthy",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [],
+              "body": "{\n  \"status\": \"healthy\",\n  \"timestamp\": \"2025-11-05T10:30:00Z\",\n  \"version\": \"1.0.0\",\n  \"services\": {\n    \"database\": \"healthy\",\n    \"message_queue\": \"healthy\",\n    \"firs_api\": \"healthy\",\n    \"peppol_network\": \"healthy\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Service Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/status",
+              "host": ["{{base_url}}"],
+              "path": ["status"]
+            },
+            "description": "Get detailed status of all system components and services."
+          },
+          "response": []
+        }
+      ],
+      "description": "Endpoints for monitoring system health and service status."
+    }
+  ]
+}
